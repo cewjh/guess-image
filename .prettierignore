@@ -1,0 +1,9 @@
+node_modules
+dist
+.cloudflare
+.wrangler
+pnpm-lock.yaml
+docs/
+design-system/
+playwright-report
+test-results

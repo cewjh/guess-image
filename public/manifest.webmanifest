@@ -1,0 +1,8 @@
+{
+  "name": "guess-image",
+  "short_name": "guess-image",
+  "display": "standalone",
+  "background_color": "#111112",
+  "theme_color": "#111112",
+  "start_url": "/"
+}

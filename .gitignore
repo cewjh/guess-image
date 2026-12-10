@@ -1,0 +1,8 @@
+node_modules
+dist
+.wrangler
+.cloudflare
+playwright-report
+test-results
+*.local
+.env*
