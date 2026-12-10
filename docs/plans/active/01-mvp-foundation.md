@@ -251,15 +251,15 @@ export default defineConfig({
   - Files: `src/styles/tokens.css`, `src/styles/app.css`, `index.html`, `src/App.svelte`
   - Work: Encode all Primitive → Semantic → Component tokens from `design-system/guess-image/MASTER.md`; configure `Instrument Sans` + `JetBrains Mono` fonts, `color-scheme: dark`, `:focus-visible`, `prefers-reduced-motion`, `tabular-nums`, and 3-column desktop / tabbed mobile shell skeleton.
   - Proof: `pnpm lint; pnpm typecheck; pnpm build`
-- [ ] **Commit 3:** `feat(engine): implement OKLab Wu+KMeans quantizer, ordering curves, timeline and Web Worker`
+- [x] **Commit 3:** `feat(engine): implement OKLab Wu+KMeans quantizer, ordering curves, timeline and Web Worker`
   - Files: `src/engine/types.ts`, `src/engine/oklab.ts`, `src/engine/quantize.ts`, `src/engine/ordering.ts`, `src/engine/timeline.ts`, `src/engine/worker.ts`, `src/engine/worker-client.ts`, `src/engine/sample-image.ts`, `tests/unit/oklab.test.ts`, `tests/unit/quantize.test.ts`, `tests/unit/ordering.test.ts`, `tests/unit/timeline.test.ts`
   - Work: Pure TS perceptual pipeline + Worker serialized queue with `createImageBitmap` downsampling and `.close()` cleanup; unit tests explicitly verify deterministic Wu seed, anti-aliased edge suppression on synthetic logo, micro-cluster merging, border-ring background detection, smart vs classic ordering, and `evaluateTimeline(tSec)` frame determinism.
   - Proof: `pnpm test:unit`
-- [ ] **Commit 4:** `feat(storage): add IndexedDB session persistence, prefs and .guessgame bundle codec`
+- [x] **Commit 4:** `feat(storage): add IndexedDB session persistence, prefs and .guessgame bundle codec`
   - Files: `src/storage/db.ts`, `src/storage/bundle.ts`, `src/storage/prefs.ts`, `tests/unit/bundle.test.ts`
   - Work: `idb` database (`sessions` store), safe UI pref wrapper (`localStorage`), `.guessgame` ZIP encoder/decoder with strict `GuessGameManifest` validation and malformed-archive rejection tests.
   - Proof: `pnpm test:unit`
-- [ ] **Commit 5:** `feat(audio): add procedural Web Audio live and offline synthesis engine`
+- [x] **Commit 5:** `feat(audio): add procedural Web Audio live and offline synthesis engine`
   - Files: `src/audio/sound-engine.ts`, `tests/unit/sound-engine.test.ts`
   - Work: Pentatonic ascending step tones mapped to cluster steps + climax reveal chord; live `AudioContext` scheduler + deterministic `OfflineAudioContext` `AudioBuffer` renderer matching `PlaybackConfig`.
   - Proof: `pnpm test:unit`
