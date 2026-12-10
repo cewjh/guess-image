@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+
+:root {
+  /* Katman 1 — Primitive Tokens (Ham Değerler) */
+  --raw-gray-950: #111112;
+  --raw-gray-900: #18181a;
+  --raw-gray-850: #222225;
+  --raw-gray-800: #28282c;
+  --raw-gray-750: #2d2d31;
+  --raw-gray-650: #3e3e44;
+
+  --raw-paper-100: #f2f2f0;
+  --raw-paper-200: #e8e6df;
+  --raw-paper-400: #9c9c96;
+  --raw-paper-500: #72726d;
+
+  --raw-red-500: #e05252;
+  --raw-amber-400: #d9a441;
+  --raw-green-500: #4caf7d;
+
+  --raw-space-1: 4px;
+  --raw-space-2: 8px;
+  --raw-space-3: 12px;
+  --raw-space-4: 16px;
+  --raw-space-5: 20px;
+  --raw-space-6: 24px;
+  --raw-space-8: 32px;
+
+  --raw-duration-fast: 150ms;
+  --raw-duration-normal: 200ms;
+  --raw-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Katman 2 — Semantic Tokens (Amaç Takma Adları) */
+  color-scheme: dark;
+
+  --bg-canvas: var(--raw-gray-950);
+  --bg-panel: var(--raw-gray-900);
+  --bg-control: var(--raw-gray-850);
+  --bg-control-hover: var(--raw-gray-800);
+
+  --text-primary: var(--raw-paper-100);
+  --text-secondary: var(--raw-paper-400);
+  --text-muted: var(--raw-paper-500);
+
+  --border-subtle: var(--raw-gray-750);
+  --border-strong: var(--raw-gray-650);
+
+  --action-primary-bg: var(--raw-paper-200);
+  --action-primary-fg: var(--raw-gray-950);
+  --action-primary-hover: var(--raw-paper-100);
+
+  --focus-ring: var(--raw-paper-100);
+  --status-danger: var(--raw-red-500);
+  --status-warn: var(--raw-amber-400);
+  --status-ok: var(--raw-green-500);
+
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --ease-standard: var(--raw-ease-standard);
+  --duration-fast: var(--raw-duration-fast);
+  --duration-normal: var(--raw-duration-normal);
+
+  --type-title: 15px;
+  --type-section: 13px;
+  --type-body: 13px;
+  --type-caption: 12px;
+  --type-mono: 12px;
+
+  /* Katman 3 — Component Tokens (Bileşen Özelinde) */
+  --stage-backdrop: var(--bg-canvas);
+  --stage-frame-border: var(--border-strong);
+
+  --rail-width-left: 224px;
+  --rail-width-right: 324px;
+  --toolbar-height: 48px;
+
+  --panel-radius: 0px;
+  --btn-radius: 6px;
+  --chip-radius: 4px;
+  --stage-radius: 8px;
+
+  --swatch-tile-bg: var(--bg-control);
+  --swatch-tile-border: var(--border-subtle);
+  --swatch-tile-active: var(--border-strong);
+
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+
+  --touch-target-min: 44px;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-panel: var(--bg-panel);
+  --color-control: var(--bg-control);
+  --color-control-hover: var(--bg-control-hover);
+
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+
+  --color-subtle: var(--border-subtle);
+  --color-strong: var(--border-strong);
+
+  --color-action-bg: var(--action-primary-bg);
+  --color-action-fg: var(--action-primary-fg);
+  --color-action-hover: var(--action-primary-hover);
+
+  --color-danger: var(--status-danger);
+  --color-warn: var(--status-warn);
+  --color-ok: var(--status-ok);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --radius-panel: var(--panel-radius);
+  --radius-btn: var(--btn-radius);
+  --radius-chip: var(--chip-radius);
+  --radius-stage: var(--stage-radius);
+}
