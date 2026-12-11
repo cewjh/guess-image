@@ -267,7 +267,7 @@ export default defineConfig({
   - Files: `src/render/types.ts`, `src/render/stage-composer.ts`, `src/render/webgl2-renderer.ts`, `src/render/canvas2d-renderer.ts`
   - Work: WebGL2 fragment shader (`u_original`, `u_labelMap`, `u_revealLUT`, 3×3 feathering, posterize→true-color crossfade) + Canvas 2D fallback with parity; `StageComposer` rendering 1080×1920 artwork inside universal safe-zone (`X: 120..780`, `Y: 288..1248`) with headline, `tabular-nums` step counter, palette bar, and preview-only TikTok/Reels/Shorts safe-zone guides.
   - Proof: `pnpm typecheck; pnpm test:unit; pnpm build`
-- [ ] **Commit 7:** `feat(ui): build studio stage, swatch reorder editor, safe-zones and clean presentation mode`
+- [x] **Commit 7:** `feat(ui): build studio stage, swatch reorder editor, safe-zones and clean presentation mode`
   - Files: `src/state/studio.svelte.ts`, `src/App.svelte`, `src/ui/SessionRail.svelte`, `src/ui/StageViewport.svelte`, `src/ui/InspectorPanel.svelte`, `src/ui/SwatchOrderList.svelte`
   - Work: Wire Svelte 5 runes store (`$state`/`$derived`), empty-state dropzone + `Ctrl+V` clipboard paste (never blocking input paste) + "Örnek Görselle Dene", swatch list with drag-and-drop AND WCAG-compliant Up/Down + Background buttons, Clean Presentation mode (`Wake Lock`, safe `requestFullscreen` guard for iPhone Safari, keyboard shortcuts `Space`/`R`/`G`/`H`/`F`/`ArrowLeft`/`ArrowRight`), `.guessgame` export/import, and Safari 7-day backup notice. Strictly follows `MASTER.md`.
   - Proof: `pnpm lint; pnpm typecheck; pnpm build`
