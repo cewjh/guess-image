@@ -263,7 +263,7 @@ export default defineConfig({
   - Files: `src/audio/sound-engine.ts`, `tests/unit/sound-engine.test.ts`
   - Work: Pentatonic ascending step tones mapped to cluster steps + climax reveal chord; live `AudioContext` scheduler + deterministic `OfflineAudioContext` `AudioBuffer` renderer matching `PlaybackConfig`.
   - Proof: `pnpm test:unit`
-- [ ] **Commit 6:** `feat(render): implement WebGL2 shader and Canvas 2D fallback 9:16 stage composer`
+- [x] **Commit 6:** `feat(render): implement WebGL2 shader and Canvas 2D fallback 9:16 stage composer`
   - Files: `src/render/types.ts`, `src/render/stage-composer.ts`, `src/render/webgl2-renderer.ts`, `src/render/canvas2d-renderer.ts`
   - Work: WebGL2 fragment shader (`u_original`, `u_labelMap`, `u_revealLUT`, 3×3 feathering, posterize→true-color crossfade) + Canvas 2D fallback with parity; `StageComposer` rendering 1080×1920 artwork inside universal safe-zone (`X: 120..780`, `Y: 288..1248`) with headline, `tabular-nums` step counter, palette bar, and preview-only TikTok/Reels/Shorts safe-zone guides.
   - Proof: `pnpm typecheck; pnpm test:unit; pnpm build`
