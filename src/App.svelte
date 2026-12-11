@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import DownloadSimple from 'phosphor-svelte/lib/DownloadSimple';
   import Export from 'phosphor-svelte/lib/Export';
   import SlidersHorizontal from 'phosphor-svelte/lib/SlidersHorizontal';
   import Swatches from 'phosphor-svelte/lib/Swatches';
   import WarningCircle from 'phosphor-svelte/lib/WarningCircle';
   import X from 'phosphor-svelte/lib/X';
   import { studio } from './state/studio.svelte';
+  import ExportModal from './ui/ExportModal.svelte';
   import InspectorPanel from './ui/InspectorPanel.svelte';
   import SessionRail from './ui/SessionRail.svelte';
   import StageViewport from './ui/StageViewport.svelte';
@@ -33,13 +33,6 @@
     btn?.focus();
   }
 
-  function handleWindowKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && studio.exportModalOpen) {
-      event.preventDefault();
-      studio.closeExportModal();
-    }
-  }
-
   onMount(() => {
     void studio.init();
     return () => {
@@ -47,8 +40,6 @@
     };
   });
 </script>
-
-<svelte:window onkeydown={handleWindowKeyDown} />
 
 <a
   href="#main-stage"
@@ -178,58 +169,7 @@
   {/if}
 </div>
 
-<!-- MP4 Dışa Aktarma Modal Yer Tutucusu (WP-4 ile ExportModal bağlanacak) -->
+<!-- MP4 Dışa Aktarma Modalı -->
 {#if studio.exportModalOpen}
-  <div
-    class="studio-scroll fixed inset-0 z-50 flex items-center justify-center bg-canvas/80 p-4"
-    role="presentation"
-    onclick={(e) => {
-      if (e.target === e.currentTarget) studio.closeExportModal();
-    }}
-  >
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="export-modal-title"
-      class="studio-scroll flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-[var(--stage-radius)] border border-strong bg-panel p-5"
-    >
-      <div class="flex items-center justify-between gap-2 border-b border-subtle pb-3">
-        <h2 id="export-modal-title" class="text-[var(--type-title)] font-semibold text-primary">
-          MP4 Dışa Aktar
-        </h2>
-        <button
-          type="button"
-          aria-label="Dışa aktarma penceresini kapat"
-          onclick={() => studio.closeExportModal()}
-          class="studio-transition flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--btn-radius)] border border-subtle bg-control text-secondary hover:border-strong hover:text-primary lg:min-h-8 lg:min-w-8"
-        >
-          <X size={16} weight="regular" aria-hidden="true" />
-        </button>
-      </div>
-
-      <p class="text-[var(--type-body)] text-secondary">
-        1080×1920 MP4 video oluşturma motoru sıradaki adımda etkinleşecek. Bu arada oturumunuzu
-        taşınabilir .guessgame paketi olarak yedekleyebilirsiniz.
-      </p>
-
-      <div class="flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          onclick={() => void studio.exportBundle()}
-          class="studio-transition flex min-h-[var(--touch-target-min)] items-center gap-2 rounded-[var(--btn-radius)] border border-subtle bg-control px-3 text-[var(--type-caption)] font-medium text-primary hover:border-strong hover:bg-control-hover"
-        >
-          <DownloadSimple size={16} weight="regular" aria-hidden="true" />
-          <span>Paketi İndir (.guessgame)</span>
-        </button>
-
-        <button
-          type="button"
-          onclick={() => studio.closeExportModal()}
-          class="studio-transition flex min-h-[var(--touch-target-min)] items-center rounded-[var(--btn-radius)] bg-action-bg px-4 text-[var(--type-body)] font-medium text-action-fg hover:bg-action-hover"
-        >
-          Tamam
-        </button>
-      </div>
-    </div>
-  </div>
+  <ExportModal />
 {/if}

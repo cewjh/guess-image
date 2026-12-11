@@ -271,7 +271,7 @@ export default defineConfig({
   - Files: `src/state/studio.svelte.ts`, `src/App.svelte`, `src/ui/SessionRail.svelte`, `src/ui/StageViewport.svelte`, `src/ui/InspectorPanel.svelte`, `src/ui/SwatchOrderList.svelte`
   - Work: Wire Svelte 5 runes store (`$state`/`$derived`), empty-state dropzone + `Ctrl+V` clipboard paste (never blocking input paste) + "Örnek Görselle Dene", swatch list with drag-and-drop AND WCAG-compliant Up/Down + Background buttons, Clean Presentation mode (`Wake Lock`, safe `requestFullscreen` guard for iPhone Safari, keyboard shortcuts `Space`/`R`/`G`/`H`/`F`/`ArrowLeft`/`ArrowRight`), `.guessgame` export/import, and Safari 7-day backup notice. Strictly follows `MASTER.md`.
   - Proof: `pnpm lint; pnpm typecheck; pnpm build`
-- [ ] **Commit 8:** `feat(export): add deterministic WebCodecs + mediabunny 1080x1920 MP4 exporter with fallback`
+- [x] **Commit 8:** `feat(export): add deterministic WebCodecs + mediabunny 1080x1920 MP4 exporter with fallback`
   - Files: `src/export/video-exporter.ts`, `src/ui/ExportModal.svelte`, `src/ui/InspectorPanel.svelte`
   - Work: Offline frame-by-frame loop feeding `mediabunny` `CanvasSource` + `OfflineAudioContext` `AudioBufferSource` (`Mp4OutputFormat({ fastStart: 'in-memory' })`, `avc1.4d002a` → `avc1.42002a` probe, `latencyMode: 'realtime'`, lazy `@mediabunny/aac-encoder`), `AbortSignal` cancellation, `MediaRecorder` / presentation fallback when `VideoEncoder` unavailable, `navigator.share({ files })` + `<a download>`.
   - Proof: `pnpm lint; pnpm typecheck; pnpm test:unit; pnpm build`
