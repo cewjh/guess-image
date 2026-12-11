@@ -432,6 +432,8 @@
 
         <button
           type="button"
+          aria-label="Temiz Sunum"
+          title="Temiz Sunum (H)"
           disabled={!studio.hasSession}
           onclick={() => studio.toggleCleanStage()}
           class="studio-transition flex min-h-[var(--touch-target-min)] items-center gap-1.5 rounded-[var(--btn-radius)] border border-subtle bg-control px-2.5 text-[var(--type-caption)] font-medium text-primary hover:border-strong hover:bg-control-hover disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-9"

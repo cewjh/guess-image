@@ -70,6 +70,30 @@
       listEl?.querySelector<HTMLButtonElement>(`[data-swatch-handle="${clusterId}"]`)?.focus();
     }
   }
+
+  async function handleMoveButton(
+    fromIdx: number,
+    toIdx: number,
+    clusterId: number,
+    direction: 'up' | 'down',
+  ): Promise<void> {
+    studio.reorderSwatch(fromIdx, toIdx);
+    await tick();
+    const total = studio.orderedClusters.length;
+    const selector =
+      direction === 'up' && toIdx > 0
+        ? `[data-swatch-up="${clusterId}"]`
+        : direction === 'down' && toIdx < total - 1
+          ? `[data-swatch-down="${clusterId}"]`
+          : `[data-swatch-handle="${clusterId}"]`;
+    listEl?.querySelector<HTMLButtonElement>(selector)?.focus();
+  }
+
+  async function handleMarkBackground(clusterId: number): Promise<void> {
+    studio.markBackground(clusterId);
+    await tick();
+    listEl?.querySelector<HTMLButtonElement>(`[data-swatch-handle="${clusterId}"]`)?.focus();
+  }
 </script>
 
 {#if studio.orderedClusters.length === 0}
@@ -143,10 +167,11 @@
         <div class="flex shrink-0 items-center gap-1">
           <button
             type="button"
+            data-swatch-up={cluster.id}
             aria-label="Adım {index + 1} rengini yukarı taşı"
             title="Yukarı Taşı"
             disabled={index === 0}
-            onclick={() => studio.reorderSwatch(index, index - 1)}
+            onclick={() => void handleMoveButton(index, index - 1, cluster.id, 'up')}
             class="studio-transition flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--chip-radius)] border border-subtle bg-panel text-secondary hover:border-strong hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-8 lg:min-w-8"
           >
             <ArrowUp size={14} weight="regular" aria-hidden="true" />
@@ -154,10 +179,11 @@
 
           <button
             type="button"
+            data-swatch-down={cluster.id}
             aria-label="Adım {index + 1} rengini aşağı taşı"
             title="Aşağı Taşı"
             disabled={index === studio.orderedClusters.length - 1}
-            onclick={() => studio.reorderSwatch(index, index + 1)}
+            onclick={() => void handleMoveButton(index, index + 1, cluster.id, 'down')}
             class="studio-transition flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--chip-radius)] border border-subtle bg-panel text-secondary hover:border-strong hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 lg:min-h-8 lg:min-w-8"
           >
             <ArrowDown size={14} weight="regular" aria-hidden="true" />
@@ -171,7 +197,7 @@
             title={isBg ? 'Arka Plan' : 'Arka Plan Yap'}
             aria-pressed={isBg}
             disabled={isBg}
-            onclick={() => studio.markBackground(cluster.id)}
+            onclick={() => void handleMarkBackground(cluster.id)}
             class="studio-transition flex min-h-[var(--touch-target-min)] min-w-[var(--touch-target-min)] items-center justify-center rounded-[var(--chip-radius)] border lg:min-h-8 lg:min-w-8 {isBg
               ? 'border-strong bg-control-hover text-primary disabled:cursor-default'
               : 'border-subtle bg-panel text-secondary hover:border-strong hover:text-primary'}"

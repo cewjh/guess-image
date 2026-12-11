@@ -275,7 +275,7 @@ export default defineConfig({
   - Files: `src/export/video-exporter.ts`, `src/ui/ExportModal.svelte`, `src/ui/InspectorPanel.svelte`
   - Work: Offline frame-by-frame loop feeding `mediabunny` `CanvasSource` + `OfflineAudioContext` `AudioBufferSource` (`Mp4OutputFormat({ fastStart: 'in-memory' })`, `avc1.4d002a` → `avc1.42002a` probe, `latencyMode: 'realtime'`, lazy `@mediabunny/aac-encoder`), `AbortSignal` cancellation, `MediaRecorder` / presentation fallback when `VideoEncoder` unavailable, `navigator.share({ files })` + `<a download>`.
   - Proof: `pnpm lint; pnpm typecheck; pnpm test:unit; pnpm build`
-- [ ] **Commit 9:** `test(e2e): add Playwright smoke, accessibility, mobile viewport and anti-slop visual verification`
+- [x] **Commit 9:** `test(e2e): add Playwright smoke, accessibility, mobile viewport and anti-slop visual verification`
   - Files: `tests/e2e/studio-smoke.spec.ts`
   - Work: End-to-end verification in headless Chromium against `vite preview` / `cf`: load sample image → verify color quantization swatches → play/scrub timeline → reorder swatch via keyboard Up/Down button → toggle safe-zone & Clean Presentation mode → export/re-import `.guessgame` → trigger MP4 export smoke (or verify capability-guarded export flow) → assert `0` console/page errors and capture desktop (`1440×900`) + mobile (`375×812`) screenshots for visual inspection. Also verify `pnpm cf build` / `cf deploy --dry-run` (if `cf` supports dry-run without login).
   - Proof: `pnpm verify; pnpm test:e2e`
