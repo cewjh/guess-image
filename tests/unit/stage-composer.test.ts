@@ -4,6 +4,8 @@ import {
   resolveArtworkBox,
   STAGE_CENTER_X,
   STAGE_HEIGHT,
+  STAGE_SAFE_BOTTOM,
+  STAGE_SAFE_TOP,
   STAGE_WIDTH,
   StageComposer,
 } from '../../src/render/stage-composer';
@@ -137,22 +139,25 @@ function createFixtures(overrides: Partial<PlaybackConfig> = {}): {
 }
 
 describe('stage-composer layout', () => {
-  it('centers STAGE_CENTER_X at 540 for 1080x1920 stage', () => {
+  it('centers STAGE_CENTER_X at 540 and defines organic safe bounds for 1080x1920 stage', () => {
     expect(STAGE_WIDTH).toBe(1080);
     expect(STAGE_HEIGHT).toBe(1920);
+    expect(STAGE_SAFE_TOP).toBe(200);
+    expect(STAGE_SAFE_BOTTOM).toBe(1520);
     expect(STAGE_CENTER_X).toBe(540);
   });
 
-  it('resolves centered artwork boxes within Y: 288..1248 and removes dead headline gap', () => {
+  it('resolves centered artwork boxes within Y: 200..1520 with width 960 and removes dead headline gap', () => {
     const noHud = resolveArtworkBox(false, false);
     const counterOnly = resolveArtworkBox(true, false);
     const headlineOnly = resolveArtworkBox(false, true);
     const both = resolveArtworkBox(true, true);
 
     for (const box of [noHud, counterOnly, headlineOnly, both]) {
+      expect(box.width).toBe(960);
       expect(box.x + box.width / 2).toBe(STAGE_CENTER_X);
-      expect(box.y).toBeGreaterThanOrEqual(288);
-      expect(box.y + box.height).toBeLessThanOrEqual(1248);
+      expect(box.y).toBeGreaterThanOrEqual(STAGE_SAFE_TOP);
+      expect(box.y + box.height).toBeLessThanOrEqual(STAGE_SAFE_BOTTOM);
     }
 
     // Without a headline, counter-only starts higher and gives artwork more vertical space
@@ -179,7 +184,7 @@ describe('stage-composer layout', () => {
       const { clusters, frame, config } = createFixtures({ headlineText: 'Hangi Resim?' });
       composer.setClusters(clusters);
 
-      composer.compose(mockSurface, w, h, frame, config, 'none');
+      composer.compose(mockSurface, w, h, frame, config);
 
       expect(drawImageCalls).toHaveLength(1);
       const call = drawImageCalls[0]!;
@@ -188,7 +193,7 @@ describe('stage-composer layout', () => {
     }
   });
 
-  it('centers step counter and headline text at X=540 and omits safe-zone overlay when none', () => {
+  it('centers step counter and headline text at X=540 and never draws safe-zone overlays', () => {
     const mockSurface = {} as CanvasImageSource;
     const { canvas, fillTextCalls, setLineDashCalls } = createMock2DContext();
     const composer = new StageComposer(canvas);
@@ -198,7 +203,7 @@ describe('stage-composer layout', () => {
     });
     composer.setClusters(clusters);
 
-    composer.compose(mockSurface, 600, 800, frame, config, 'none');
+    composer.compose(mockSurface, 600, 800, frame, config);
 
     const counterCall = fillTextCalls.find((c) => c.text === '02 / 04');
     const headlineCall = fillTextCalls.find((c) => c.text.includes('Renkleri'));
@@ -207,19 +212,5 @@ describe('stage-composer layout', () => {
     expect(headlineCall).toBeDefined();
     expect(headlineCall!.x).toBe(STAGE_CENTER_X);
     expect(setLineDashCalls).toHaveLength(0);
-  });
-
-  it('draws dashed safe-zone overlay and badge only in preview presets', () => {
-    const mockSurface = {} as CanvasImageSource;
-    const { canvas, fillTextCalls, setLineDashCalls } = createMock2DContext();
-    const composer = new StageComposer(canvas);
-    const { clusters, frame, config } = createFixtures();
-    composer.setClusters(clusters);
-
-    composer.compose(mockSurface, 600, 800, frame, config, 'reels');
-
-    expect(setLineDashCalls.length).toBeGreaterThanOrEqual(2);
-    expect(setLineDashCalls[0]).toEqual([12, 8]);
-    expect(fillTextCalls.some((c) => c.text === 'Reels Safe-Zone')).toBe(true);
   });
 });

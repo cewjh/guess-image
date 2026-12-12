@@ -1,10 +1,12 @@
-import type { ColorCluster, FrameEvalState, PlaybackConfig, SafeZonePreset } from '../engine/types';
+import type { ColorCluster, FrameEvalState, PlaybackConfig } from '../engine/types';
 
 export const STAGE_WIDTH = 1080;
 export const STAGE_HEIGHT = 1920;
 
+export const STAGE_SAFE_TOP = 200;
+export const STAGE_SAFE_BOTTOM = 1520;
 export const STAGE_CENTER_X = STAGE_WIDTH / 2;
-const TOP_HUD_MAX_WIDTH = 860;
+const TOP_HUD_MAX_WIDTH = 900;
 
 export interface StageRect {
   readonly x: number;
@@ -14,34 +16,34 @@ export interface StageRect {
 }
 
 const ARTWORK_BOX_NO_HUD = {
-  x: 80,
-  y: 304,
-  width: 920,
-  height: 844,
+  x: 60,
+  y: 212,
+  width: 960,
+  height: 1200,
 } as const;
 
 const ARTWORK_BOX_COUNTER_ONLY = {
-  x: 80,
-  y: 360,
-  width: 920,
-  height: 788,
+  x: 60,
+  y: 272,
+  width: 960,
+  height: 1140,
 } as const;
 
 const ARTWORK_BOX_HEADLINE_ONLY = {
-  x: 80,
-  y: 432,
-  width: 920,
-  height: 716,
+  x: 60,
+  y: 344,
+  width: 960,
+  height: 1068,
 } as const;
 
 const ARTWORK_BOX_COUNTER_AND_HEADLINE = {
-  x: 80,
-  y: 464,
-  width: 920,
-  height: 684,
+  x: 60,
+  y: 380,
+  width: 960,
+  height: 1032,
 } as const;
 
-/** Resolves the centered artwork frame within Y: 288..1248 based on visible HUD elements. */
+/** Resolves the centered artwork frame within Y: 200..1520 based on visible HUD elements. */
 export function resolveArtworkBox(hasStepCounter: boolean, hasHeadline: boolean): StageRect {
   if (hasStepCounter && hasHeadline) return ARTWORK_BOX_COUNTER_AND_HEADLINE;
   if (hasHeadline) return ARTWORK_BOX_HEADLINE_ONLY;
@@ -58,20 +60,7 @@ const STAGE_PALETTE = {
   textPrimary: 'rgb(242, 242, 240)',
   textSecondary: 'rgb(232, 230, 223)',
   swatchOutline: 'rgba(242, 242, 240, 0.18)',
-  safeZoneMask: 'rgba(224, 82, 82, 0.14)',
-  safeZoneStroke: 'rgba(242, 242, 240, 0.72)',
-  safeZoneBadgeBg: 'rgba(17, 17, 18, 0.85)',
 } as const;
-
-export const SAFE_ZONE_INSETS: Record<
-  Exclude<SafeZonePreset, 'none'>,
-  { top: number; bottom: number; left: number; right: number; label: string }
-> = {
-  tiktok: { top: 240, bottom: 660, left: 120, right: 300, label: 'TikTok Safe-Zone' },
-  reels: { top: 269, bottom: 672, left: 65, right: 65, label: 'Reels Safe-Zone' },
-  shorts: { top: 288, bottom: 672, left: 48, right: 192, label: 'Shorts Safe-Zone' },
-  universal: { top: 288, bottom: 672, left: 120, right: 300, label: 'Evrensel Safe-Zone' },
-};
 
 export type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -175,8 +164,8 @@ function fitContain(
 }
 
 /**
- * Composes the 1080x1920 9:16 studio stage (backdrop, artwork frame, headline,
- * tabular step counter, live color palette bar, progress bar, and preview-only safe-zone guides).
+ * Composes the 1080x1920 9:16 organic full-screen studio stage (backdrop, artwork frame,
+ * headline, tabular step counter, live color palette bar, and timeline progress bar).
  */
 export class StageComposer {
   private readonly canvas: HTMLCanvasElement | OffscreenCanvas;
@@ -212,7 +201,6 @@ export class StageComposer {
     artworkHeight: number,
     frame: FrameEvalState,
     config: PlaybackConfig,
-    safeZone: SafeZonePreset,
   ): void {
     if (this.canvas.width !== STAGE_WIDTH) {
       this.canvas.width = STAGE_WIDTH;
@@ -233,20 +221,15 @@ export class StageComposer {
     const trimmedHeadline = config.headlineText.trim().slice(0, 80);
     const hasHeadline = trimmedHeadline.length > 0;
 
-    // 2. Top HUD: Step counter + balanced headline centered at X: 540 (X: 110..970, Y: 300..448)
+    // 2. Top HUD: Step counter + balanced headline centered at X: 540 (X: 90..990, Y: 208..362)
     this.drawTopHud(ctx, frame, totalSteps, hasStepCounter, trimmedHeadline);
 
-    // 3. Artwork inside centered studio frame (X: 80..1000, Y: 304/360/432/464..1148)
+    // 3. Artwork inside centered studio frame (X: 60..1020, Y: 212/272/344/380..1412)
     this.drawArtwork(ctx, artworkSurface, artworkWidth, artworkHeight, hasStepCounter, hasHeadline);
 
-    // 4. Live palette strip (Y: 1166..1206) + subtle timeline progress bar (Y: 1226..1232)
+    // 4. Live palette strip (Y: 1432..1474) + subtle timeline progress bar (Y: 1496..1502)
     this.drawPaletteStrip(ctx, frame, config);
     this.drawProgressBar(ctx, frame, config);
-
-    // 5. Preview-only platform safe-zone guides (never drawn when safeZone === 'none')
-    if (safeZone !== 'none') {
-      this.drawSafeZoneOverlay(ctx, safeZone);
-    }
 
     ctx.restore();
   }
@@ -267,12 +250,12 @@ export class StageComposer {
       ctx.font = '500 22px "JetBrains Mono", ui-monospace, monospace';
       const metrics = ctx.measureText(label);
       const pillW = Math.min(TOP_HUD_MAX_WIDTH, Math.ceil(metrics.width) + 40);
-      const pillH = 40;
+      const pillH = 42;
       const pillX = Math.round(STAGE_CENTER_X - pillW * 0.5);
-      const pillY = 300;
+      const pillY = 208;
 
-      fillRoundedRect(ctx, pillX, pillY, pillW, pillH, 20, STAGE_PALETTE.surface);
-      strokeRoundedRect(ctx, pillX, pillY, pillW, pillH, 20, STAGE_PALETTE.borderSubtle, 1.5);
+      fillRoundedRect(ctx, pillX, pillY, pillW, pillH, 21, STAGE_PALETTE.surface);
+      strokeRoundedRect(ctx, pillX, pillY, pillW, pillH, 21, STAGE_PALETTE.borderSubtle, 1.5);
 
       ctx.fillStyle = STAGE_PALETTE.textSecondary;
       ctx.textAlign = 'center';
@@ -287,8 +270,8 @@ export class StageComposer {
 
     const lineHeight = Math.round(fontSize * 1.2);
     const totalTextH = lines.length * lineHeight;
-    const bandTop = hasStepCounter ? 350 : 300;
-    const bandBottom = hasStepCounter ? 448 : 416;
+    const bandTop = hasStepCounter ? 262 : 208;
+    const bandBottom = hasStepCounter ? 362 : 324;
     const startY = Math.round(
       bandTop + (bandBottom - bandTop - totalTextH) * 0.5 + lineHeight * 0.5,
     );
@@ -383,9 +366,9 @@ export class StageComposer {
     let chosenSize = primarySize;
     let wrapped = this.wrapLinesAtFontSize(ctx, words, primarySize, TOP_HUD_MAX_WIDTH);
 
-    // When the step counter is visible, 3 lines at 34px would exceed the 98px band (350..448);
-    // step down to 26px (3 * 31px = 93px) so all 3 lines stay strictly inside Y: 350..448.
-    // Without the step counter, step down to 30px (3 * 36px = 108px) to stay inside Y: 300..416.
+    // When the step counter is visible, 3 lines at 34px would exceed the 100px band (262..362);
+    // step down to 26px (3 * 31px = 93px) so all 3 lines stay strictly inside Y: 262..362.
+    // Without the step counter, step down to 30px (3 * 36px = 108px) to stay inside Y: 208..324.
     if (hasStepCounter && wrapped.lines.length >= 3) {
       chosenSize = 26;
       wrapped = this.wrapLinesAtFontSize(ctx, words, chosenSize, TOP_HUD_MAX_WIDTH);
@@ -436,15 +419,15 @@ export class StageComposer {
     if (count === 0) return;
 
     const gap = count > 16 ? 6 : 8;
-    const maxStripWidth = 860;
+    const maxStripWidth = 900;
     const swatchW = Math.max(
       16,
-      Math.min(48, Math.floor((maxStripWidth - gap * (count - 1)) / count)),
+      Math.min(50, Math.floor((maxStripWidth - gap * (count - 1)) / count)),
     );
-    const swatchH = 36;
+    const swatchH = 38;
     const totalW = count * swatchW + (count - 1) * gap;
     const startX = Math.round(STAGE_CENTER_X - totalW * 0.5);
-    const baseY = 1170;
+    const baseY = 1436;
 
     const rawRevealed = Number.isFinite(frame.revealedCount) ? Math.trunc(frame.revealedCount) : 0;
     const revealedCount = Math.max(0, Math.min(count, rawRevealed));
@@ -484,10 +467,10 @@ export class StageComposer {
   }
 
   private drawProgressBar(ctx: Context2D, frame: FrameEvalState, config: PlaybackConfig): void {
-    const barW = 640;
+    const barW = 680;
     const barH = 6;
     const barX = Math.round(STAGE_CENTER_X - barW * 0.5);
-    const barY = 1226;
+    const barY = 1496;
     const ratio = config.totalDurationSec > 0 ? clamp01(frame.tSec / config.totalDurationSec) : 0;
     const fillW = Math.round(barW * ratio);
 
@@ -495,48 +478,5 @@ export class StageComposer {
     if (fillW > 0) {
       fillRoundedRect(ctx, barX, barY, Math.max(barH, fillW), barH, 3, STAGE_PALETTE.textSecondary);
     }
-  }
-
-  private drawSafeZoneOverlay(ctx: Context2D, preset: Exclude<SafeZonePreset, 'none'>): void {
-    const inset = SAFE_ZONE_INSETS[preset];
-    const safeX = inset.left;
-    const safeY = inset.top;
-    const safeW = STAGE_WIDTH - inset.left - inset.right;
-    const safeH = STAGE_HEIGHT - inset.top - inset.bottom;
-
-    ctx.save();
-    ctx.fillStyle = STAGE_PALETTE.safeZoneMask;
-    // Top unsafe band
-    ctx.fillRect(0, 0, STAGE_WIDTH, safeY);
-    // Bottom unsafe band
-    ctx.fillRect(0, safeY + safeH, STAGE_WIDTH, STAGE_HEIGHT - (safeY + safeH));
-    // Left unsafe band
-    ctx.fillRect(0, safeY, safeX, safeH);
-    // Right unsafe band
-    ctx.fillRect(safeX + safeW, safeY, STAGE_WIDTH - (safeX + safeW), safeH);
-
-    // Safe rectangle dashed border
-    ctx.setLineDash([12, 8]);
-    ctx.strokeStyle = STAGE_PALETTE.safeZoneStroke;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(safeX, safeY, safeW, safeH);
-    ctx.setLineDash([]);
-
-    // Active preset label pill inside top-left corner of safe box
-    ctx.font = '500 20px "JetBrains Mono", ui-monospace, monospace';
-    const textW = Math.ceil(ctx.measureText(inset.label).width);
-    const badgeW = textW + 24;
-    const badgeH = 34;
-    const badgeX = safeX + 12;
-    const badgeY = safeY + 12;
-
-    fillRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 6, STAGE_PALETTE.safeZoneBadgeBg);
-    strokeRoundedRect(ctx, badgeX, badgeY, badgeW, badgeH, 6, STAGE_PALETTE.borderStrong, 1);
-
-    ctx.fillStyle = STAGE_PALETTE.textPrimary;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(inset.label, badgeX + 12, badgeY + badgeH * 0.5 + 1);
-    ctx.restore();
   }
 }

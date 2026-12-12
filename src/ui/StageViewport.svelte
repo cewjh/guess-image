@@ -9,7 +9,6 @@
   import Play from 'phosphor-svelte/lib/Play';
   import Plus from 'phosphor-svelte/lib/Plus';
   import type { SampleImageId } from '../engine/sample-image';
-  import type { SafeZonePreset } from '../engine/types';
   import { createStageRenderer, type StageRenderer } from '../render/types';
   import { studio } from '../state/studio.svelte';
 
@@ -17,14 +16,6 @@
     { id: 'rocket-emblem', label: 'Roket Amblemi' },
     { id: 'citrus-pop', label: 'Narenciye' },
     { id: 'neon-arcade', label: 'Retro Şehir' },
-  ];
-
-  const SAFE_ZONE_OPTIONS: ReadonlyArray<{ value: SafeZonePreset; label: string }> = [
-    { value: 'none', label: 'Güvenli Alan: Kapalı' },
-    { value: 'universal', label: 'Güvenli Alan: Evrensel' },
-    { value: 'tiktok', label: 'Güvenli Alan: TikTok' },
-    { value: 'reels', label: 'Güvenli Alan: Reels' },
-    { value: 'shorts', label: 'Güvenli Alan: Shorts' },
   ];
 
   let fileInputEl: HTMLInputElement | undefined = $state();
@@ -236,10 +227,6 @@
         event.preventDefault();
         studio.resetPlayback();
         break;
-      case 'KeyG':
-        event.preventDefault();
-        studio.cycleSafeZone();
-        break;
       case 'KeyH':
         event.preventDefault();
         studio.toggleCleanStage();
@@ -306,7 +293,7 @@
       lastLoadedSourceRev = rev;
     }
 
-    activeRenderer.drawFrame(studio.frameState, studio.effectivePlayback, studio.safeZone);
+    activeRenderer.drawFrame(studio.frameState, studio.effectivePlayback);
   });
 
   $effect(() => {
@@ -414,22 +401,6 @@
       </div>
 
       <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <label for="safe-zone-select" class="sr-only">Güvenli alan şablonu</label>
-        <select
-          id="safe-zone-select"
-          name="safeZone"
-          value={studio.safeZone}
-          onchange={(e) => {
-            studio.setSafeZone((e.currentTarget as HTMLSelectElement).value as SafeZonePreset);
-          }}
-          style="background-color: var(--bg-control); color: var(--text-primary);"
-          class="min-h-[var(--touch-target-min)] max-w-[140px] rounded-[var(--btn-radius)] border border-subtle bg-control px-2 text-[var(--type-caption)] font-medium text-primary sm:max-w-none lg:min-h-9"
-        >
-          {#each SAFE_ZONE_OPTIONS as option (option.value)}
-            <option value={option.value} class="bg-panel text-primary">{option.label}</option>
-          {/each}
-        </select>
-
         <button
           type="button"
           aria-label="Temiz Sunum"

@@ -74,8 +74,8 @@ async function sampleCanvasPixels(canvas: Locator): Promise<CanvasSample> {
     // Sample the 9:16 artwork region (covering both HUD and non-HUD vertical bounds).
     let hash = 2166136261;
     let nonBackdropSamples = 0;
-    for (let y = 304; y <= 1148; y += 8) {
-      for (let x = 80; x <= 1000; x += 8) {
+    for (let y = 212; y <= 1412; y += 8) {
+      for (let x = 60; x <= 1020; x += 8) {
         const idx = (y * width + x) * 4;
         const r = data[idx] ?? 0;
         const g = data[idx + 1] ?? 0;
@@ -121,7 +121,7 @@ test.describe('guess-image Studio E2E Smoke', () => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   });
 
-  test('desktop (1440x900) full studio, reorder, safe-zone, bundle and export flow', async ({
+  test('desktop (1440x900) full studio, reorder, bundle and export flow', async ({
     page,
   }, testInfo) => {
     test.setTimeout(90_000);
@@ -228,10 +228,8 @@ test.describe('guess-image Studio E2E Smoke', () => {
     expect(focusedHandleAttr).toBe(movedClusterId);
     monitor.assertClean();
 
-    // 5. Toggle Safe-Zone preset (tiktok) and toggle Temiz Sunum mode on/off
-    const safeZoneSelect = page.getByLabel('Güvenli alan şablonu');
-    await safeZoneSelect.selectOption('tiktok');
-    await expect(safeZoneSelect).toHaveValue('tiktok');
+    // 5. Confirm safe-zone selector is absent and toggle Temiz Sunum mode on/off
+    await expect(page.getByLabel('Güvenli alan şablonu')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Temiz Sunum' }).click();
     const exitCleanBtn = page.getByRole('button', { name: 'Temiz sunumdan çık' });

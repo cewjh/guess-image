@@ -13,7 +13,6 @@ import {
   type FrameEvalState,
   type PlaybackConfig,
   type RevealCurveMode,
-  type SafeZonePreset,
   type VisualStyleMode,
 } from '../engine/types';
 import {
@@ -204,7 +203,6 @@ export class StudioState {
   // Playback & UI runtime state
   currentTimeSec = $state(0);
   isPlaying = $state(false);
-  safeZone = $state<SafeZonePreset>(loadPrefs().defaultSafeZone);
   isCleanStage = $state(false);
   isAnalyzing = $state(false);
   analyzeProgress = $state<AnalyzeProgressState | null>(null);
@@ -389,7 +387,6 @@ export class StudioState {
 
   async init(): Promise<void> {
     const prefs = loadPrefs();
-    this.safeZone = prefs.defaultSafeZone;
     this.safariNoticeDismissed = prefs.safariNoticeDismissed;
     this.playback = { ...this.playback, soundEnabled: prefs.soundEnabled };
 
@@ -886,18 +883,6 @@ export class StudioState {
     const finalHold = Math.min(this.playback.finalHoldSec, this.playback.totalDurationSec);
     const revealDur = Math.max(0, this.playback.totalDurationSec - finalHold);
     this.revealChordPlayedForRun = clamped >= revealDur;
-  }
-
-  setSafeZone(preset: SafeZonePreset): void {
-    this.safeZone = preset;
-    savePrefs({ defaultSafeZone: preset });
-  }
-
-  cycleSafeZone(): void {
-    const order: SafeZonePreset[] = ['none', 'universal', 'tiktok', 'reels', 'shorts'];
-    const idx = order.indexOf(this.safeZone);
-    const next = order[(idx + 1) % order.length] ?? 'universal';
-    this.setSafeZone(next);
   }
 
   setCleanStage(active: boolean): void {

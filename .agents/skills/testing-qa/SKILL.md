@@ -20,7 +20,7 @@ Never relax assertions, skip failing tests, or lower thresholds inside the same 
 1. **Playwright E2E (`pnpm test:e2e`):**
    - Runs `tests/e2e/studio-smoke.spec.ts` against `vite preview` in headless Chromium.
    - Assert **`0` console errors, `0` uncaught `pageerror` events, and `0` HTTP `>=400` responses**.
-   - Verify responsive layout and interactive flows across both **`1440x900` desktop** and **`375x812` mobile** viewports (including keyboard swatch reorder, safe-zone toggle, Clean Presentation mode, `.guessgame` round-trip, and export capability flow).
+   - Verify responsive layout and interactive flows across both **`1440x900` desktop** and **`375x812` mobile** viewports (including keyboard swatch reorder, Clean Presentation mode, `.guessgame` round-trip, and export capability flow).
    - Inspect captured desktop and mobile screenshots directly via `read_file` for visual defects.
 
 2. **Cloudflare Workers Static Assets Build (`pnpm exec cf build`):**

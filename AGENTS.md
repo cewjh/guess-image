@@ -16,7 +16,7 @@
 
 ## 2. Repository Map & Hard Boundaries
 - `src/engine/`: Pure TS OKLab quantization, ordering, timeline, and Worker (`sample-image.ts`, `worker.ts`, and `worker-client.ts` are browser-only helpers). Core math files must never import DOM, UI, storage, or render APIs.
-- `src/render/`: WebGL2 + Canvas 2D `StageComposer` (`1080×1920`, universal safe-zone `X: 120..780, Y: 288..1248`, `safeZone === 'none'` for export).
+- `src/render/`: WebGL2 + Canvas 2D `StageComposer` (`1080×1920`, centered organic layout `X: 60..1020, Y: 200..1520`).
 - `src/audio/`: Procedural Web Audio (`AudioContext` live + `OfflineAudioContext` export).
 - `src/export/`: `WebCodecs` + `mediabunny` (`latencyMode: 'realtime'`, lazy `@mediabunny/aac-encoder`, `MediaRecorder` fallback).
 - `src/storage/`: IndexedDB (`idb`) + `.guessgame` ZIP (`fflate`) + UI prefs (`localStorage` prefs ONLY — NEVER store images in `localStorage`).

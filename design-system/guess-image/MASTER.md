@@ -159,7 +159,7 @@ Pazarlama açılış sayfası, özellik ızgarası veya sahte istatistik **yoktu
 +-------------------+--------------------------------------+------------------------+
 | Sol Ray (224px)   | Orta Sahne (1fr)                     | Sağ Denetçi (324px)    |
 | [Oturumlar]       | [Üst Çubuk: 48px]                    | [Açılış Kuralları]     |
-|                   |  Görsel adı | Safe-Zone | 1080x1920  |  (Akıllı Tempo/Klasik) |
+|                   |  Görsel adı | 1080x1920              |  (Akıllı Tempo/Klasik) |
 | + Görsel Ekle     |                                      |  (Posterize/Gerçek)    |
 | [İçe Aktar]       |      +------------------------+      |                        |
 |                   |      |                        |      | [Renk Katmanları]      |
@@ -182,7 +182,7 @@ Pazarlama açılış sayfası, özellik ızgarası veya sahte istatistik **yoktu
 
 ```text
 +----------------------------------+
-| Üst Bar: Görsel Ekle | Safe-Zone |
+| Üst Bar: Görsel Ekle             |
 +----------------------------------+
 |                                  |
 |       Kompakt 9:16 Sahne         |

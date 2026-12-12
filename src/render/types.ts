@@ -1,4 +1,4 @@
-import type { ColorCluster, FrameEvalState, PlaybackConfig, SafeZonePreset } from '../engine/types';
+import type { ColorCluster, FrameEvalState, PlaybackConfig } from '../engine/types';
 import { Canvas2DRenderer } from './canvas2d-renderer';
 import { WebGL2Renderer } from './webgl2-renderer';
 
@@ -14,7 +14,7 @@ export interface StageRenderer {
   readonly kind: 'webgl2' | 'canvas2d';
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
   setSource(params: StageSourceParams): void;
-  drawFrame(frame: FrameEvalState, config: PlaybackConfig, safeZone: SafeZonePreset): void;
+  drawFrame(frame: FrameEvalState, config: PlaybackConfig): void;
   dispose(): void;
 }
 

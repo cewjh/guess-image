@@ -227,10 +227,11 @@ describe('studio prefs localStorage wrapper', () => {
 
     const prefs = loadPrefs();
     expect(prefs).toEqual(DEFAULT_STUDIO_PREFS);
+    expect(prefs).not.toHaveProperty('defaultSafeZone');
 
     const saved = savePrefs({ defaultFps: 60 });
     expect(saved.defaultFps).toBe(60);
-    expect(saved.defaultSafeZone).toBe('universal');
+    expect(saved).not.toHaveProperty('defaultSafeZone');
   });
 
   it('falls back to defaults when localStorage contains corrupted JSON', () => {
@@ -248,12 +249,12 @@ describe('studio prefs localStorage wrapper', () => {
     expect(loadPrefs()).toEqual(DEFAULT_STUDIO_PREFS);
   });
 
-  it('sanitizes invalid fields and survives QuotaExceededError on save', () => {
+  it('sanitizes invalid fields, ignores legacy defaultSafeZone, and survives QuotaExceededError on save', () => {
     const store = new Map<string, string>([
       [
         STUDIO_PREFS_KEY,
         JSON.stringify({
-          defaultSafeZone: 'invalid-zone',
+          defaultSafeZone: 'tiktok',
           defaultFps: 120,
           soundEnabled: false,
           safariNoticeDismissed: 'nope',
@@ -273,11 +274,11 @@ describe('studio prefs localStorage wrapper', () => {
 
     const loaded = loadPrefs();
     expect(loaded).toEqual({
-      defaultSafeZone: 'universal',
       defaultFps: 30,
       soundEnabled: false,
       safariNoticeDismissed: false,
     });
+    expect('defaultSafeZone' in loaded).toBe(false);
 
     const saved = savePrefs({ defaultFps: 60, safariNoticeDismissed: true });
     expect(saved.defaultFps).toBe(60);

@@ -302,7 +302,7 @@ describe('video-exporter helpers', () => {
 });
 
 describe('exportStudioVideo WebCodecs pipeline', () => {
-  it('probes avc1.4d002a then falls back to avc1.42002a, enforces latencyMode=realtime, large keyFrameInterval, and safeZone=none', async () => {
+  it('probes avc1.4d002a then falls back to avc1.42002a, enforces latencyMode=realtime, large keyFrameInterval, and 2-arg drawFrame calls', async () => {
     installMockWebCodecsGlobals();
     mockState.canEncodeVideo.mockImplementation(
       async (_codec: string, opts: { fullCodecString?: string }) =>
@@ -336,7 +336,7 @@ describe('exportStudioVideo WebCodecs pipeline', () => {
     expect(renderer).toBeDefined();
     expect(renderer?.drawFrame).toHaveBeenCalledTimes(30);
     for (const call of renderer?.drawFrame.mock.calls ?? []) {
-      expect(call[2]).toBe('none');
+      expect(call).toHaveLength(2);
     }
     expect(renderer?.dispose).toHaveBeenCalledTimes(1);
     expect(mockState.outputInstances[0]?.finalize).toHaveBeenCalledTimes(1);

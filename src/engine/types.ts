@@ -1,6 +1,5 @@
 export type RevealCurveMode = 'smart' | 'classic';
 export type VisualStyleMode = 'posterize-to-true' | 'true-direct';
-export type SafeZonePreset = 'none' | 'tiktok' | 'reels' | 'shorts' | 'universal';
 
 export interface ColorCluster {
   id: number; // Stable cluster ID 0..K-1

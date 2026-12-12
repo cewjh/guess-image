@@ -1,4 +1,4 @@
-import type { FrameEvalState, PlaybackConfig, SafeZonePreset } from '../engine/types';
+import type { FrameEvalState, PlaybackConfig } from '../engine/types';
 import {
   clamp01,
   createOffscreenSurface,
@@ -93,7 +93,7 @@ export class Canvas2DRenderer implements StageRenderer {
     this.composer.setClusters(clusters);
   }
 
-  drawFrame(frame: FrameEvalState, config: PlaybackConfig, safeZone: SafeZonePreset): void {
+  drawFrame(frame: FrameEvalState, config: PlaybackConfig): void {
     if (this.disposed) return;
 
     const width = this.sourceWidth;
@@ -107,7 +107,7 @@ export class Canvas2DRenderer implements StageRenderer {
       !this.offscreenCtx ||
       !this.imageData
     ) {
-      this.composer.compose(null, 0, 0, frame, config, safeZone);
+      this.composer.compose(null, 0, 0, frame, config);
       return;
     }
 
@@ -202,7 +202,7 @@ export class Canvas2DRenderer implements StageRenderer {
     }
 
     this.offscreenCtx.putImageData(this.imageData, 0, 0);
-    this.composer.compose(this.offscreenSurface, width, height, frame, config, safeZone);
+    this.composer.compose(this.offscreenSurface, width, height, frame, config);
   }
 
   dispose(): void {

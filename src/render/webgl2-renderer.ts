@@ -1,4 +1,4 @@
-import type { FrameEvalState, PlaybackConfig, SafeZonePreset } from '../engine/types';
+import type { FrameEvalState, PlaybackConfig } from '../engine/types';
 import { clamp01, createOffscreenSurface, StageComposer } from './stage-composer';
 import type { StageRenderer, StageSourceParams } from './types';
 
@@ -340,11 +340,11 @@ export class WebGL2Renderer implements StageRenderer {
     this.composer.setClusters(clusters);
   }
 
-  drawFrame(frame: FrameEvalState, config: PlaybackConfig, safeZone: SafeZonePreset): void {
+  drawFrame(frame: FrameEvalState, config: PlaybackConfig): void {
     if (this.disposed) return;
 
     if (this.sourceWidth <= 0 || this.sourceHeight <= 0) {
-      this.composer.compose(null, 0, 0, frame, config, safeZone);
+      this.composer.compose(null, 0, 0, frame, config);
       return;
     }
 
@@ -382,14 +382,7 @@ export class WebGL2Renderer implements StageRenderer {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
 
-    this.composer.compose(
-      this.glCanvas,
-      this.sourceWidth,
-      this.sourceHeight,
-      frame,
-      config,
-      safeZone,
-    );
+    this.composer.compose(this.glCanvas, this.sourceWidth, this.sourceHeight, frame, config);
   }
 
   dispose(): void {

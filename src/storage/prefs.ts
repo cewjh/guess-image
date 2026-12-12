@@ -1,32 +1,16 @@
-import type { SafeZonePreset } from '../engine/types';
-
 export const STUDIO_PREFS_KEY = 'studio-prefs';
 
 export interface StudioPrefs {
-  defaultSafeZone: SafeZonePreset;
   defaultFps: 30 | 60;
   soundEnabled: boolean;
   safariNoticeDismissed: boolean;
 }
 
 export const DEFAULT_STUDIO_PREFS: Readonly<StudioPrefs> = {
-  defaultSafeZone: 'universal',
   defaultFps: 30,
   soundEnabled: true,
   safariNoticeDismissed: false,
 };
-
-const VALID_SAFE_ZONES = new Set<SafeZonePreset>([
-  'none',
-  'tiktok',
-  'reels',
-  'shorts',
-  'universal',
-]);
-
-function isSafeZonePreset(value: unknown): value is SafeZonePreset {
-  return typeof value === 'string' && VALID_SAFE_ZONES.has(value as SafeZonePreset);
-}
 
 function normalizePrefs(raw: unknown): StudioPrefs {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -35,9 +19,6 @@ function normalizePrefs(raw: unknown): StudioPrefs {
 
   const candidate = raw as Record<string, unknown>;
   return {
-    defaultSafeZone: isSafeZonePreset(candidate.defaultSafeZone)
-      ? candidate.defaultSafeZone
-      : DEFAULT_STUDIO_PREFS.defaultSafeZone,
     defaultFps:
       candidate.defaultFps === 30 || candidate.defaultFps === 60
         ? candidate.defaultFps

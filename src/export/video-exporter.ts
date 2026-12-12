@@ -451,7 +451,7 @@ async function renderWebCodecsMp4(params: {
 
       const tSec = i / fps;
       const frame = evaluateTimeline(tSec, playback, clusters);
-      renderer.drawFrame(frame, playback, 'none');
+      renderer.drawFrame(frame, playback);
 
       await videoSource.add(tSec, frameDurationSec);
       onProgress?.({ phase: 'video', ratio: (i + 1) / totalFrames });
@@ -570,7 +570,7 @@ async function exportWithMediaRecorder(params: ExportStudioVideoParams): Promise
     });
 
     const initialFrame = evaluateTimeline(0, playback, clusters);
-    renderer.drawFrame(initialFrame, playback, 'none');
+    renderer.drawFrame(initialFrame, playback);
 
     canvasStream = exportCanvas.captureStream(fps);
     const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
@@ -679,7 +679,7 @@ async function exportWithMediaRecorder(params: ExportStudioVideoParams): Promise
         if (aborted) return;
         const elapsedSec = Math.min(totalDurationSec, (performance.now() - startMs) / 1000);
         const frame = evaluateTimeline(elapsedSec, playback, clusters);
-        renderer?.drawFrame(frame, playback, 'none');
+        renderer?.drawFrame(frame, playback);
         onProgress?.({ phase: 'video', ratio: Math.min(1, elapsedSec / totalDurationSec) });
 
         if (elapsedSec >= totalDurationSec) {
