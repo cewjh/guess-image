@@ -4,5 +4,13 @@ dist
 .cloudflare
 playwright-report
 test-results
+coverage/
 *.local
 .env*
+*.tsbuildinfo
+*.mp4
+*.mkv
+*.mov
+*.webm
+.DS_Store
+Thumbs.db

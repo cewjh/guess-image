@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test:unit

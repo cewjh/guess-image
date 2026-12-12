@@ -279,7 +279,7 @@ export default defineConfig({
   - Files: `tests/e2e/studio-smoke.spec.ts`
   - Work: End-to-end verification in headless Chromium against `vite preview` / `cf`: load sample image → verify color quantization swatches → play/scrub timeline → reorder swatch via keyboard Up/Down button → toggle safe-zone & Clean Presentation mode → export/re-import `.guessgame` → trigger MP4 export smoke (or verify capability-guarded export flow) → assert `0` console/page errors and capture desktop (`1440×900`) + mobile (`375×812`) screenshots for visual inspection. Also verify `pnpm cf build` / `cf deploy --dry-run` (if `cf` supports dry-run without login).
   - Proof: `pnpm verify; pnpm test:e2e`
-- [ ] **Final Phase:** Run `setup-repo-harness` (`AGENTS.md`, `docs/NOW.md`, `docs/ARCHITECTURE.md`, `.agents/skills/`, `.githooks/`, `.github/workflows/ci.yml`), archive plan to `docs/plans/archive/01-mvp-foundation.md`, create public GitHub repository `guess-image` and push `main`, then deploy live via `cf deploy` and run live smoke E2E.
+- [x] **Final Phase:** Run `setup-repo-harness` (`AGENTS.md`, `docs/NOW.md`, `docs/ARCHITECTURE.md`, `.agents/skills/`, `.githooks/`, `.github/workflows/ci.yml`), archive plan to `docs/plans/archive/01-mvp-foundation.md`, create public GitHub repository `guess-image` and push `main`, then deploy live via `cf deploy` and run live smoke E2E.
 
 ## 7. Pitfalls & Platform Guardrails
 1. **Node.js Version Gate (`>= 22.18.0`):** `cf` CLI refuses or fails on Node `22.12.0`. Verify `node -v` at the very start of execution before `pnpm install`.
