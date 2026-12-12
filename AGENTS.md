@@ -44,4 +44,4 @@
 - Current state: [`docs/NOW.md`](./docs/NOW.md)
 - Architecture & invariants: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
 - Design system: [`design-system/guess-image/MASTER.md`](./design-system/guess-image/MASTER.md)
-- Skills under `.agents/skills/`: `plan-feature`, `orchestrate-work`, `git-workflow`, `handoff`, `testing-qa`.
+- Skills under `.agents/skills/`: `plan-feature`, `orchestrate-work`, `git-workflow`, `handoff`, `testing-qa`, `deploy`.
