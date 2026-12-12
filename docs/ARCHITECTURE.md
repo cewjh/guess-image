@@ -24,7 +24,7 @@ flowchart TD
 | Module | Responsibility | Key Boundaries |
 | :--- | :--- | :--- |
 | `src/engine/` | OKLab color conversion, Wu+KMeans clustering, ordering curves, pure timeline evaluator, Web Worker (`worker.ts`, `worker-client.ts`), sample image generator (`sample-image.ts`) | Core math (`oklab.ts`, `quantize.ts`, `ordering.ts`, `timeline.ts`) must never import DOM, UI, storage, or render APIs. Browser-only helpers (`sample-image.ts`, `worker.ts`, `worker-client.ts`) stay isolated from core math. |
-| `src/render/` | `StageComposer` (`1080×1920`) driving `webgl2-renderer.ts` and `canvas2d-renderer.ts` | Artwork fits inside universal safe-zone (`X: 120..780`, `Y: 288..1248`). Export always passes `safeZone === 'none'`. |
+| `src/render/` | `StageComposer` (`1080×1920`) driving `webgl2-renderer.ts` and `canvas2d-renderer.ts` | Artwork fits inside centered studio frame (`X: 80..1000` centered at `X: 540`, vertical safe-zone `Y: 288..1248`). Export always passes `safeZone === 'none'`. |
 | `src/audio/` | Procedural pentatonic chime synthesis and final reveal chord | `AudioContext` for live playback; deterministic `OfflineAudioContext` for A/V-synced MP4 export. |
 | `src/export/` | Offline frame loop to `mediabunny` (`Mp4OutputFormat({ fastStart: 'in-memory' })`) or `MediaRecorder` fallback | Probes H.264 profiles (`avc1.4d002a` -> `avc1.42002a`), lazy-loads `@mediabunny/aac-encoder` only when needed. |
 | `src/storage/` | IndexedDB session store (`db.ts`), `.guessgame` ZIP codec (`bundle.ts`), tiny UI prefs (`prefs.ts`) | Images and label maps stay in IndexedDB / `.guessgame` only. |

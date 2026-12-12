@@ -3,22 +3,51 @@ import type { ColorCluster, FrameEvalState, PlaybackConfig, SafeZonePreset } fro
 export const STAGE_WIDTH = 1080;
 export const STAGE_HEIGHT = 1920;
 
-const SAFE_CENTER_X = 450;
-const TOP_HUD_MAX_WIDTH = 620;
+export const STAGE_CENTER_X = STAGE_WIDTH / 2;
+const TOP_HUD_MAX_WIDTH = 860;
 
-const ARTWORK_BOX_WITH_HUD = {
-  x: 136,
-  y: 464,
-  width: 628,
-  height: 676,
-} as const;
+export interface StageRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
 
 const ARTWORK_BOX_NO_HUD = {
-  x: 136,
-  y: 320,
-  width: 628,
-  height: 820,
+  x: 80,
+  y: 304,
+  width: 920,
+  height: 844,
 } as const;
+
+const ARTWORK_BOX_COUNTER_ONLY = {
+  x: 80,
+  y: 360,
+  width: 920,
+  height: 788,
+} as const;
+
+const ARTWORK_BOX_HEADLINE_ONLY = {
+  x: 80,
+  y: 432,
+  width: 920,
+  height: 716,
+} as const;
+
+const ARTWORK_BOX_COUNTER_AND_HEADLINE = {
+  x: 80,
+  y: 464,
+  width: 920,
+  height: 684,
+} as const;
+
+/** Resolves the centered artwork frame within Y: 288..1248 based on visible HUD elements. */
+export function resolveArtworkBox(hasStepCounter: boolean, hasHeadline: boolean): StageRect {
+  if (hasStepCounter && hasHeadline) return ARTWORK_BOX_COUNTER_AND_HEADLINE;
+  if (hasHeadline) return ARTWORK_BOX_HEADLINE_ONLY;
+  if (hasStepCounter) return ARTWORK_BOX_COUNTER_ONLY;
+  return ARTWORK_BOX_NO_HUD;
+}
 
 const STAGE_PALETTE = {
   backdrop: 'rgb(17, 17, 18)',
@@ -202,15 +231,15 @@ export class StageComposer {
     const totalSteps = config.orderedClusterIds.length;
     const hasStepCounter = config.showStepCounter && totalSteps > 0;
     const trimmedHeadline = config.headlineText.trim().slice(0, 80);
-    const hasTopHud = hasStepCounter || trimmedHeadline.length > 0;
+    const hasHeadline = trimmedHeadline.length > 0;
 
-    // 2. Top HUD: Step counter + balanced headline inside X: 140..760, Y: 304..448
+    // 2. Top HUD: Step counter + balanced headline centered at X: 540 (X: 110..970, Y: 300..448)
     this.drawTopHud(ctx, frame, totalSteps, hasStepCounter, trimmedHeadline);
 
-    // 3. Artwork inside centered universal safe-zone frame (X: 136..764, Y: 320/464..1140)
-    this.drawArtwork(ctx, artworkSurface, artworkWidth, artworkHeight, hasTopHud);
+    // 3. Artwork inside centered studio frame (X: 80..1000, Y: 304/360/432/464..1148)
+    this.drawArtwork(ctx, artworkSurface, artworkWidth, artworkHeight, hasStepCounter, hasHeadline);
 
-    // 4. Live palette strip (Y: 1160..1198) + subtle timeline progress bar (Y: 1218..1224)
+    // 4. Live palette strip (Y: 1166..1206) + subtle timeline progress bar (Y: 1226..1232)
     this.drawPaletteStrip(ctx, frame, config);
     this.drawProgressBar(ctx, frame, config);
 
@@ -239,8 +268,8 @@ export class StageComposer {
       const metrics = ctx.measureText(label);
       const pillW = Math.min(TOP_HUD_MAX_WIDTH, Math.ceil(metrics.width) + 40);
       const pillH = 40;
-      const pillX = Math.round(SAFE_CENTER_X - pillW * 0.5);
-      const pillY = 304;
+      const pillX = Math.round(STAGE_CENTER_X - pillW * 0.5);
+      const pillY = 300;
 
       fillRoundedRect(ctx, pillX, pillY, pillW, pillH, 20, STAGE_PALETTE.surface);
       strokeRoundedRect(ctx, pillX, pillY, pillW, pillH, 20, STAGE_PALETTE.borderSubtle, 1.5);
@@ -248,7 +277,7 @@ export class StageComposer {
       ctx.fillStyle = STAGE_PALETTE.textSecondary;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, SAFE_CENTER_X, pillY + pillH * 0.5 + 1, pillW - 20);
+      ctx.fillText(label, STAGE_CENTER_X, pillY + pillH * 0.5 + 1, pillW - 20);
     }
 
     if (!trimmedHeadline) return;
@@ -258,8 +287,8 @@ export class StageComposer {
 
     const lineHeight = Math.round(fontSize * 1.2);
     const totalTextH = lines.length * lineHeight;
-    const bandTop = hasStepCounter ? 354 : 304;
-    const bandBottom = 448;
+    const bandTop = hasStepCounter ? 350 : 300;
+    const bandBottom = hasStepCounter ? 448 : 416;
     const startY = Math.round(
       bandTop + (bandBottom - bandTop - totalTextH) * 0.5 + lineHeight * 0.5,
     );
@@ -272,7 +301,7 @@ export class StageComposer {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (line !== undefined) {
-        ctx.fillText(line, SAFE_CENTER_X, startY + i * lineHeight, TOP_HUD_MAX_WIDTH);
+        ctx.fillText(line, STAGE_CENTER_X, startY + i * lineHeight, TOP_HUD_MAX_WIDTH);
       }
     }
   }
@@ -354,10 +383,14 @@ export class StageComposer {
     let chosenSize = primarySize;
     let wrapped = this.wrapLinesAtFontSize(ctx, words, primarySize, TOP_HUD_MAX_WIDTH);
 
-    // When the step counter is visible, 3 lines at 34px would exceed the 94px band (354..448);
-    // step down to 26px (3 * 31px = 93px) so all 3 lines stay strictly inside Y: 354..448.
+    // When the step counter is visible, 3 lines at 34px would exceed the 98px band (350..448);
+    // step down to 26px (3 * 31px = 93px) so all 3 lines stay strictly inside Y: 350..448.
+    // Without the step counter, step down to 30px (3 * 36px = 108px) to stay inside Y: 300..416.
     if (hasStepCounter && wrapped.lines.length >= 3) {
       chosenSize = 26;
+      wrapped = this.wrapLinesAtFontSize(ctx, words, chosenSize, TOP_HUD_MAX_WIDTH);
+    } else if (!hasStepCounter && wrapped.lines.length >= 3 && primarySize > 30) {
+      chosenSize = 30;
       wrapped = this.wrapLinesAtFontSize(ctx, words, chosenSize, TOP_HUD_MAX_WIDTH);
     }
 
@@ -373,9 +406,10 @@ export class StageComposer {
     artworkSurface: CanvasImageSource | null,
     artworkWidth: number,
     artworkHeight: number,
-    hasTopHud: boolean,
+    hasStepCounter: boolean,
+    hasHeadline: boolean,
   ): void {
-    const box = hasTopHud ? ARTWORK_BOX_WITH_HUD : ARTWORK_BOX_NO_HUD;
+    const box = resolveArtworkBox(hasStepCounter, hasHeadline);
 
     if (!artworkSurface || artworkWidth <= 0 || artworkHeight <= 0) {
       fillRoundedRect(ctx, box.x, box.y, box.width, box.height, 8, STAGE_PALETTE.surface);
@@ -402,15 +436,15 @@ export class StageComposer {
     if (count === 0) return;
 
     const gap = count > 16 ? 6 : 8;
-    const maxStripWidth = 620;
+    const maxStripWidth = 860;
     const swatchW = Math.max(
       16,
-      Math.min(44, Math.floor((maxStripWidth - gap * (count - 1)) / count)),
+      Math.min(48, Math.floor((maxStripWidth - gap * (count - 1)) / count)),
     );
-    const swatchH = 34;
+    const swatchH = 36;
     const totalW = count * swatchW + (count - 1) * gap;
-    const startX = Math.round(SAFE_CENTER_X - totalW * 0.5);
-    const baseY = 1164;
+    const startX = Math.round(STAGE_CENTER_X - totalW * 0.5);
+    const baseY = 1170;
 
     const rawRevealed = Number.isFinite(frame.revealedCount) ? Math.trunc(frame.revealedCount) : 0;
     const revealedCount = Math.max(0, Math.min(count, rawRevealed));
@@ -450,10 +484,10 @@ export class StageComposer {
   }
 
   private drawProgressBar(ctx: Context2D, frame: FrameEvalState, config: PlaybackConfig): void {
-    const barW = 480;
+    const barW = 640;
     const barH = 6;
-    const barX = Math.round(SAFE_CENTER_X - barW * 0.5);
-    const barY = 1218;
+    const barX = Math.round(STAGE_CENTER_X - barW * 0.5);
+    const barY = 1226;
     const ratio = config.totalDurationSec > 0 ? clamp01(frame.tSec / config.totalDurationSec) : 0;
     const fillW = Math.round(barW * ratio);
 

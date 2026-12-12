@@ -74,8 +74,8 @@ async function sampleCanvasPixels(canvas: Locator): Promise<CanvasSample> {
     // Sample the 9:16 artwork region (covering both HUD and non-HUD vertical bounds).
     let hash = 2166136261;
     let nonBackdropSamples = 0;
-    for (let y = 320; y <= 1140; y += 8) {
-      for (let x = 136; x <= 764; x += 8) {
+    for (let y = 304; y <= 1148; y += 8) {
+      for (let x = 80; x <= 1000; x += 8) {
         const idx = (y * width + x) * 4;
         const r = data[idx] ?? 0;
         const g = data[idx + 1] ?? 0;
