@@ -323,6 +323,45 @@ test.describe('guess-image Studio E2E Smoke', () => {
     await dialog.getByRole('button', { name: 'Dışa aktarma penceresini kapat' }).click();
     await expect(dialog).toBeHidden();
     monitor.assertClean();
+
+    // 9. Verify real Chromium IndexedDB v2 split schema and reload persistence
+    const idbSchema = await page.evaluate(
+      () =>
+        new Promise<{ version: number; stores: string[] }>((resolve, reject) => {
+          const req = indexedDB.open('guess-image-db');
+          req.onerror = () => reject(req.error ?? new Error('indexedDB.open failed'));
+          req.onsuccess = () => {
+            const db = req.result;
+            const info = {
+              version: db.version,
+              stores: Array.from(db.objectStoreNames),
+            };
+            db.close();
+            resolve(info);
+          };
+        }),
+    );
+    expect(idbSchema.version).toBe(2);
+    expect(idbSchema.stores).toContain('sessions');
+    expect(idbSchema.stores).toContain('session-assets');
+
+    await page.reload();
+    await expect(sessionCountBadge).toHaveText('2', { timeout: 10_000 });
+    await sessionsRail
+      .getByRole('list', { name: 'Kayıtlı oturumlar' })
+      .getByRole('listitem')
+      .first()
+      .locator('button')
+      .first()
+      .click();
+
+    await expect(canvas).toBeVisible({ timeout: 20_000 });
+    const reloadedSample = await sampleCanvasPixels(canvas);
+    expect(reloadedSample.width).toBe(1080);
+    expect(reloadedSample.height).toBe(1920);
+    expect(reloadedSample.distinctColors).toBeGreaterThanOrEqual(3);
+    await expect(desktopInspector.getByText('8 sn')).toBeVisible();
+    monitor.assertClean();
   });
 
   test('mobile (375x812) tab switching, touch targets and zero horizontal overflow', async ({

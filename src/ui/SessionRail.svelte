@@ -4,6 +4,7 @@
   import Plus from 'phosphor-svelte/lib/Plus';
   import Trash from 'phosphor-svelte/lib/Trash';
   import UploadSimple from 'phosphor-svelte/lib/UploadSimple';
+  import WarningCircle from 'phosphor-svelte/lib/WarningCircle';
   import X from 'phosphor-svelte/lib/X';
   import { studio } from '../state/studio.svelte';
 
@@ -139,6 +140,31 @@
   </div>
 
   <div class="flex shrink-0 flex-col gap-2 border-t border-subtle p-4">
+    {#if studio.storageWarning}
+      <div
+        role={studio.storageWarning.severity === 'danger' ? 'alert' : 'status'}
+        class="flex flex-col gap-1 rounded-[var(--btn-radius)] border bg-control p-2.5 {studio
+          .storageWarning.severity === 'danger'
+          ? 'border-danger'
+          : 'border-warn'}"
+      >
+        <div class="flex items-center gap-1.5 text-[var(--type-caption)] font-medium text-primary">
+          <WarningCircle
+            size={14}
+            weight="regular"
+            class={studio.storageWarning.severity === 'danger'
+              ? 'shrink-0 text-danger'
+              : 'shrink-0 text-warn'}
+            aria-hidden="true"
+          />
+          <span>Depolama Uyarısı</span>
+        </div>
+        <p class="tabular-nums text-[11px] leading-snug text-secondary">
+          {studio.storageWarning.message}
+        </p>
+      </div>
+    {/if}
+
     {#if !studio.safariNoticeDismissed}
       <div
         role="note"

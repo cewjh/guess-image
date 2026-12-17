@@ -28,12 +28,18 @@ import {
   GuessGameBundleError,
 } from '../storage/bundle';
 import {
+  classifyIndexedDbError,
   deleteSession,
   getSession,
+  getStorageEstimate,
   listSessions,
+  requestPersistentStorage,
   saveSession,
-  StorageUnavailableError,
+  updateSessionMetadata,
   type GameSessionRecord,
+  type SessionMetadataRecord,
+  type StorageError,
+  type StorageErrorCode,
   type StudioSessionSummary,
 } from '../storage/db';
 import { loadPrefs, savePrefs } from '../storage/prefs';
@@ -170,6 +176,28 @@ export interface AnalyzeProgressState {
   ratio: number;
 }
 
+export type StorageWarningKind = StorageErrorCode | 'QUOTA_HIGH';
+
+export interface StorageWarningState {
+  kind: StorageWarningKind;
+  severity: 'warn' | 'danger';
+  message: string;
+}
+
+const STORAGE_MSG_QUOTA_EXCEEDED =
+  'Tarayıcı depolama alanı dolu. Kaydetmek için eski oturumlardan silin veya çalışmayı .guessgame olarak indirin.';
+const STORAGE_MSG_UNAVAILABLE =
+  'Bu pencerede tarayıcı depolaması kapalı. Çalışma yalnızca bu sekmede tutulur; saklamak için .guessgame indirin.';
+const STORAGE_MSG_BLOCKED =
+  'Uygulama başka bir sekmede açık olduğu için veritabanı güncellenemiyor. Diğer sekmeleri kapatıp sayfayı yenileyin.';
+const STORAGE_MSG_CORRUPT =
+  'Seçilen oturum verisi bozulmuş. Oturumu silip varsa .guessgame yedeğinden yeniden içe aktarın.';
+const STORAGE_MSG_SAVE_FAILED =
+  'Oturum tarayıcıya kaydedilemedi. Tekrar deneyin veya yedek için .guessgame indirin.';
+const STORAGE_MSG_READ_FAILED =
+  'Kayıtlı oturum listesi okunamadı. Sayfayı yenileyip tekrar deneyin.';
+const HIGH_QUOTA_RATIO = 0.85;
+
 /**
  * Reactive Svelte 5 rune store orchestrating studio sessions, playback timeline,
  * Web Audio synthesis, IndexedDB persistence, and `.guessgame` portability.
@@ -185,6 +213,13 @@ export class StudioState {
   private activeOpToken = 0;
   private mediaQueryList: MediaQueryList | null = null;
   private mediaQueryListener: ((event: MediaQueryListEvent) => void) | null = null;
+  private assetPersistedSessionId: string | null = null;
+  private pendingSaveMode: 'full' | 'metadata' = 'metadata';
+  private persistenceRequested = false;
+  private unavailableToastShown = false;
+  private errorFromStorage = false;
+  private visibilityChangeListener: (() => void) | null = null;
+  private pageHideListener: (() => void) | null = null;
 
   // Active session state
   sessionId = $state<string | null>(null);
@@ -208,6 +243,8 @@ export class StudioState {
   analyzeProgress = $state<AnalyzeProgressState | null>(null);
   errorMessage = $state<string | null>(null);
   toastMessage = $state<string | null>(null);
+  storageWarning = $state<StorageWarningState | null>(null);
+  hasUnsavedChanges = $state(false);
   sessions = $state<StudioSessionSummary[]>([]);
   safariNoticeDismissed = $state(loadPrefs().safariNoticeDismissed);
   exportModalOpen = $state(false);
@@ -310,27 +347,75 @@ export class StudioState {
     }, TOAST_DURATION_MS);
   }
 
+  private getStorageErrorMessage(code: StorageErrorCode, operation: 'save' | 'read'): string {
+    switch (code) {
+      case 'QUOTA_EXCEEDED':
+        return STORAGE_MSG_QUOTA_EXCEEDED;
+      case 'UNAVAILABLE':
+        return STORAGE_MSG_UNAVAILABLE;
+      case 'BLOCKED':
+      case 'VERSION_MISMATCH':
+        return STORAGE_MSG_BLOCKED;
+      case 'CORRUPT':
+        return STORAGE_MSG_CORRUPT;
+      case 'ABORTED':
+      case 'UNKNOWN':
+        return operation === 'save' ? STORAGE_MSG_SAVE_FAILED : STORAGE_MSG_READ_FAILED;
+    }
+  }
+
+  private handleStorageError(storageErr: StorageError, operation: 'save' | 'read'): void {
+    const message = this.getStorageErrorMessage(storageErr.code, operation);
+
+    switch (storageErr.code) {
+      case 'QUOTA_EXCEEDED':
+        this.storageWarning = { kind: 'QUOTA_EXCEEDED', severity: 'danger', message };
+        if (operation === 'save') {
+          this.errorMessage = message;
+          this.errorFromStorage = true;
+        }
+        break;
+      case 'UNAVAILABLE':
+        this.storageWarning = { kind: 'UNAVAILABLE', severity: 'warn', message };
+        if (!this.unavailableToastShown) {
+          this.unavailableToastShown = true;
+          this.showToast(message);
+        }
+        break;
+      case 'BLOCKED':
+      case 'VERSION_MISMATCH':
+        this.storageWarning = { kind: storageErr.code, severity: 'danger', message };
+        this.errorMessage = message;
+        this.errorFromStorage = true;
+        break;
+      case 'CORRUPT':
+        this.storageWarning = { kind: 'CORRUPT', severity: 'danger', message };
+        if (operation === 'save') {
+          this.errorMessage = message;
+          this.errorFromStorage = true;
+        }
+        break;
+      case 'ABORTED':
+      case 'UNKNOWN':
+        this.storageWarning = { kind: storageErr.code, severity: 'warn', message };
+        if (operation === 'save') {
+          this.showToast(message);
+        }
+        break;
+    }
+  }
+
   private async refreshSessions(): Promise<void> {
     try {
       this.sessions = await listSessions();
     } catch (err) {
-      if (err instanceof StorageUnavailableError) {
-        this.showToast(
-          'Yerel oturum deposu kullanılamıyor; oturumlar yalnızca bu sekmede tutulur.',
-        );
-      }
+      const storageErr = classifyIndexedDbError(err);
+      this.handleStorageError(storageErr, 'read');
     }
   }
 
-  private buildActiveRecord(): GameSessionRecord | null {
-    if (
-      !this.sessionId ||
-      !this.workingWebpBlob ||
-      !this.labelMap ||
-      this.clusters.length === 0 ||
-      this.width <= 0 ||
-      this.height <= 0
-    ) {
+  private buildActiveMetadataRecord(): SessionMetadataRecord | null {
+    if (!this.sessionId || this.clusters.length === 0 || this.width <= 0 || this.height <= 0) {
       return null;
     }
 
@@ -341,24 +426,81 @@ export class StudioState {
       updatedAt: Date.now(),
       width: this.width,
       height: this.height,
-      imageWebp: this.workingWebpBlob,
-      labelMap: this.labelMap,
       clusters: $state.snapshot(this.clusters) as ColorCluster[],
       backgroundClusterId: this.backgroundClusterId,
       playback: $state.snapshot(this.playback) as PlaybackConfig,
     };
   }
 
-  private async persistActiveSessionNow(): Promise<void> {
-    const record = this.buildActiveRecord();
-    if (!record) return;
+  private buildActiveRecord(): GameSessionRecord | null {
+    if (!this.workingWebpBlob || !this.labelMap) {
+      return null;
+    }
+    const metadata = this.buildActiveMetadataRecord();
+    if (!metadata) {
+      return null;
+    }
+
+    return {
+      ...metadata,
+      imageWebp: this.workingWebpBlob,
+      labelMap: this.labelMap,
+    };
+  }
+
+  private async persistActiveSessionNow(mode: 'full' | 'metadata' = 'full'): Promise<boolean> {
+    const metadata = this.buildActiveMetadataRecord();
+    if (!metadata) return false;
+
+    const effectiveMode: 'full' | 'metadata' =
+      mode === 'full' || this.assetPersistedSessionId !== metadata.id ? 'full' : 'metadata';
+
+    const fullRecord = effectiveMode === 'full' ? this.buildActiveRecord() : null;
+    if (effectiveMode === 'full' && !fullRecord) return false;
+
     try {
-      await saveSession(record);
-      await this.refreshSessions();
-    } catch (err) {
-      if (err instanceof StorageUnavailableError) {
-        this.showToast('Oturum tarayıcıya kaydedilemedi; yedek için .guessgame indirin.');
+      if (effectiveMode === 'full' && fullRecord) {
+        await saveSession(fullRecord);
+        this.assetPersistedSessionId = fullRecord.id;
+      } else {
+        await updateSessionMetadata(metadata);
       }
+
+      this.hasUnsavedChanges = this.saveTimer !== null;
+      if (this.storageWarning?.kind !== 'QUOTA_HIGH') {
+        this.storageWarning = null;
+      }
+      if (this.errorFromStorage) {
+        this.errorMessage = null;
+        this.errorFromStorage = false;
+      }
+
+      await this.refreshSessions();
+
+      if (effectiveMode === 'full') {
+        if (!this.persistenceRequested) {
+          this.persistenceRequested = true;
+          void requestPersistentStorage();
+        }
+        const estimate = await getStorageEstimate();
+        if (estimate && estimate.ratio >= HIGH_QUOTA_RATIO) {
+          const percent = Math.min(100, Math.round(estimate.ratio * 100));
+          this.storageWarning = {
+            kind: 'QUOTA_HIGH',
+            severity: 'warn',
+            message: `Tarayıcı depolama alanı %${percent} dolu. Eski oturumlardan silin veya çalışmayı .guessgame olarak indirin.`,
+          };
+        } else if (this.storageWarning?.kind === 'QUOTA_HIGH') {
+          this.storageWarning = null;
+        }
+      }
+
+      return true;
+    } catch (err) {
+      const storageErr = classifyIndexedDbError(err);
+      this.hasUnsavedChanges = true;
+      this.handleStorageError(storageErr, 'save');
+      return false;
     }
   }
 
@@ -367,21 +509,32 @@ export class StudioState {
       window.clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
+    this.pendingSaveMode = 'metadata';
   }
 
   private async flushScheduledSave(): Promise<void> {
     if (this.saveTimer !== null) {
       window.clearTimeout(this.saveTimer);
       this.saveTimer = null;
-      await this.persistActiveSessionNow();
+      const nextMode = this.pendingSaveMode;
+      this.pendingSaveMode = 'metadata';
+      await this.persistActiveSessionNow(nextMode);
     }
   }
 
-  private scheduleSaveActiveSession(): void {
-    this.cancelScheduledSave();
+  private scheduleSaveActiveSession(mode: 'full' | 'metadata' = 'metadata'): void {
+    this.hasUnsavedChanges = true;
+    if (mode === 'full') {
+      this.pendingSaveMode = 'full';
+    }
+    if (this.saveTimer !== null) {
+      window.clearTimeout(this.saveTimer);
+    }
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = null;
-      void this.persistActiveSessionNow();
+      const nextMode = this.pendingSaveMode;
+      this.pendingSaveMode = 'metadata';
+      void this.persistActiveSessionNow(nextMode);
     }, SAVE_DEBOUNCE_MS);
   }
 
@@ -391,12 +544,37 @@ export class StudioState {
     this.playback = { ...this.playback, soundEnabled: prefs.soundEnabled };
 
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      if (this.mediaQueryList && this.mediaQueryListener) {
+        this.mediaQueryList.removeEventListener('change', this.mediaQueryListener);
+      }
       this.mediaQueryList = window.matchMedia('(prefers-reduced-motion: reduce)');
       this.reducedMotion = this.mediaQueryList.matches;
       this.mediaQueryListener = (event: MediaQueryListEvent) => {
         this.reducedMotion = event.matches;
       };
       this.mediaQueryList.addEventListener('change', this.mediaQueryListener);
+    }
+
+    if (typeof document !== 'undefined') {
+      if (this.visibilityChangeListener) {
+        document.removeEventListener('visibilitychange', this.visibilityChangeListener);
+      }
+      this.visibilityChangeListener = () => {
+        if (document.visibilityState === 'hidden') {
+          void this.flushScheduledSave();
+        }
+      };
+      document.addEventListener('visibilitychange', this.visibilityChangeListener);
+    }
+
+    if (typeof window !== 'undefined') {
+      if (this.pageHideListener) {
+        window.removeEventListener('pagehide', this.pageHideListener);
+      }
+      this.pageHideListener = () => {
+        void this.flushScheduledSave();
+      };
+      window.addEventListener('pagehide', this.pageHideListener);
     }
 
     await this.refreshSessions();
@@ -451,13 +629,14 @@ export class StudioState {
       this.revealChordPlayedForRun = false;
       this.sourceRevision += 1;
 
-      await this.persistActiveSessionNow();
-      if (token === this.activeOpToken) {
+      const saved = await this.persistActiveSessionNow('full');
+      if (token === this.activeOpToken && saved) {
         this.showToast(`${this.clusters.length} renk katmanı ayrıştırıldı.`);
       }
     } catch (err) {
       if (token === this.activeOpToken) {
         this.errorMessage = mapAnalyzeErrorToTurkish(err);
+        this.errorFromStorage = false;
       }
     } finally {
       if (token === this.activeOpToken) {
@@ -473,6 +652,7 @@ export class StudioState {
     await this.flushScheduledSave();
     const token = ++this.activeOpToken;
     this.errorMessage = null;
+    this.errorFromStorage = false;
     this.isAnalyzing = true;
     this.analyzeProgress = { stage: 'decoding', ratio: 0.05 };
 
@@ -486,6 +666,7 @@ export class StudioState {
     await this.flushScheduledSave();
     const token = ++this.activeOpToken;
     this.errorMessage = null;
+    this.errorFromStorage = false;
     this.isAnalyzing = true;
     this.analyzeProgress = { stage: 'decoding', ratio: 0.02 };
 
@@ -498,6 +679,7 @@ export class StudioState {
         this.isAnalyzing = false;
         this.analyzeProgress = null;
         this.errorMessage = 'Örnek görsel oluşturulamadı. Lütfen cihazınızdan bir görsel seçin.';
+        this.errorFromStorage = false;
       }
     }
   }
@@ -509,12 +691,14 @@ export class StudioState {
     this.isAnalyzing = false;
     this.analyzeProgress = null;
     this.errorMessage = null;
+    this.errorFromStorage = false;
 
     try {
       const record = await getSession(id);
       if (token !== this.activeOpToken) return;
       if (!record) {
         this.errorMessage = 'Seçilen oturum bulunamadı. Liste güncellendi.';
+        this.errorFromStorage = false;
         await this.refreshSessions();
         return;
       }
@@ -523,6 +707,8 @@ export class StudioState {
       if (token !== this.activeOpToken) return;
 
       this.sessionId = record.id;
+      this.assetPersistedSessionId = record.id;
+      this.hasUnsavedChanges = this.saveTimer !== null;
       this.title = record.title;
       this.createdAt = record.createdAt;
       this.width = record.width;
@@ -537,15 +723,31 @@ export class StudioState {
       this.currentTimeSec = 0;
       this.revealChordPlayedForRun = false;
       this.sourceRevision += 1;
-    } catch {
+    } catch (err) {
       if (token === this.activeOpToken) {
-        this.errorMessage = 'Kayıtlı oturum açılamadı. Dosyayı silip yeniden eklemeyi deneyin.';
+        const storageErr = classifyIndexedDbError(err);
+        switch (storageErr.code) {
+          case 'CORRUPT':
+          case 'BLOCKED':
+          case 'VERSION_MISMATCH':
+          case 'UNAVAILABLE':
+          case 'QUOTA_EXCEEDED': {
+            this.errorMessage = this.getStorageErrorMessage(storageErr.code, 'read');
+            this.errorFromStorage = true;
+            break;
+          }
+          default:
+            this.errorMessage = 'Kayıtlı oturum açılamadı. Dosyayı silip yeniden eklemeyi deneyin.';
+            this.errorFromStorage = false;
+            break;
+        }
       }
     }
   }
 
   async removeSession(id: string): Promise<void> {
     this.errorMessage = null;
+    this.errorFromStorage = false;
     if (this.sessionId === id) {
       this.cancelScheduledSave();
       this.activeOpToken += 1;
@@ -554,9 +756,14 @@ export class StudioState {
     }
     try {
       await deleteSession(id);
+      if (this.assetPersistedSessionId === id) {
+        this.assetPersistedSessionId = null;
+      }
       if (this.sessionId === id) {
         this.pause();
         this.sessionId = null;
+        this.assetPersistedSessionId = null;
+        this.hasUnsavedChanges = this.saveTimer !== null;
         this.title = 'Yeni Çalışma';
         this.createdAt = 0;
         this.width = 0;
@@ -572,9 +779,32 @@ export class StudioState {
         this.sourceRevision += 1;
       }
       await this.refreshSessions();
+      if (
+        this.storageWarning?.kind === 'QUOTA_EXCEEDED' ||
+        this.storageWarning?.kind === 'QUOTA_HIGH'
+      ) {
+        const estimate = await getStorageEstimate();
+        if (estimate === null || estimate.ratio < HIGH_QUOTA_RATIO) {
+          this.storageWarning = null;
+        }
+      }
       this.showToast('Oturum silindi.');
-    } catch {
-      this.errorMessage = 'Oturum silinemedi. Tarayıcı depolama izinlerini kontrol edin.';
+    } catch (err) {
+      const storageErr = classifyIndexedDbError(err);
+      if (
+        storageErr.code === 'BLOCKED' ||
+        storageErr.code === 'VERSION_MISMATCH' ||
+        storageErr.code === 'UNAVAILABLE'
+      ) {
+        this.handleStorageError(storageErr, 'read');
+        if (storageErr.code === 'UNAVAILABLE') {
+          this.errorMessage = STORAGE_MSG_UNAVAILABLE;
+          this.errorFromStorage = true;
+        }
+      } else {
+        this.errorMessage = 'Oturum silinemedi. Tarayıcı depolama izinlerini kontrol edin.';
+        this.errorFromStorage = false;
+      }
     }
   }
 
@@ -655,6 +885,7 @@ export class StudioState {
     this.cancelScheduledSave();
     const token = ++this.activeOpToken;
     this.errorMessage = null;
+    this.errorFromStorage = false;
     this.isAnalyzing = true;
     this.analyzeProgress = { stage: 'quantizing', ratio: 0.2 };
 
@@ -676,6 +907,7 @@ export class StudioState {
           ? [...result.defaultClassicOrder]
           : [...result.defaultSmartOrder];
 
+      this.assetPersistedSessionId = null;
       this.width = result.width;
       this.height = result.height;
       this.workingWebpBlob = result.workingWebpBlob;
@@ -691,13 +923,14 @@ export class StudioState {
       this.revealChordPlayedForRun = false;
       this.sourceRevision += 1;
 
-      await this.persistActiveSessionNow();
-      if (token === this.activeOpToken) {
+      const saved = await this.persistActiveSessionNow('full');
+      if (token === this.activeOpToken && saved) {
         this.showToast(`${this.clusters.length} renk katmanı ile yeniden ayrıştırıldı.`);
       }
     } catch (err) {
       if (token === this.activeOpToken) {
         this.errorMessage = mapAnalyzeErrorToTurkish(err);
+        this.errorFromStorage = false;
       }
     } finally {
       if (token === this.activeOpToken) {
@@ -709,6 +942,7 @@ export class StudioState {
 
   async exportBundle(targetSessionId?: string): Promise<void> {
     this.errorMessage = null;
+    this.errorFromStorage = false;
     try {
       let record: GameSessionRecord | undefined;
       if (!targetSessionId || targetSessionId === this.sessionId) {
@@ -719,6 +953,7 @@ export class StudioState {
 
       if (!record) {
         this.errorMessage = 'İndirilecek aktif bir oturum bulunamadı.';
+        this.errorFromStorage = false;
         return;
       }
 
@@ -738,6 +973,7 @@ export class StudioState {
       this.showToast('Yedek paketi (.guessgame) indirildi.');
     } catch {
       this.errorMessage = 'Oturum paketi oluşturulamadı. Lütfen tekrar deneyin.';
+      this.errorFromStorage = false;
     }
   }
 
@@ -747,6 +983,7 @@ export class StudioState {
     await this.flushScheduledSave();
     const token = ++this.activeOpToken;
     this.errorMessage = null;
+    this.errorFromStorage = false;
 
     try {
       const buffer = await file.arrayBuffer();
@@ -772,8 +1009,10 @@ export class StudioState {
       this.revealChordPlayedForRun = false;
       this.sourceRevision += 1;
 
-      await this.persistActiveSessionNow();
-      this.showToast(`"${this.title}" oturumu içe aktarıldı.`);
+      const saved = await this.persistActiveSessionNow('full');
+      if (token === this.activeOpToken && saved) {
+        this.showToast(`"${this.title}" oturumu içe aktarıldı.`);
+      }
     } catch (err) {
       if (token !== this.activeOpToken) return;
       if (err instanceof GuessGameBundleError) {
@@ -783,6 +1022,7 @@ export class StudioState {
         this.errorMessage =
           'Paket içe aktarılamadı. Dosyanın geçerli bir .guessgame arşivi olduğundan emin olun.';
       }
+      this.errorFromStorage = false;
     }
   }
 
@@ -910,12 +1150,15 @@ export class StudioState {
 
   clearError(): void {
     this.errorMessage = null;
+    this.errorFromStorage = false;
   }
 
   dispose(): void {
     this.activeOpToken += 1;
     this.stopTicker();
-    this.cancelScheduledSave();
+    if (this.saveTimer !== null) {
+      void this.flushScheduledSave();
+    }
     if (this.toastTimer !== null) {
       window.clearTimeout(this.toastTimer);
       this.toastTimer = null;
@@ -924,6 +1167,14 @@ export class StudioState {
       this.mediaQueryList.removeEventListener('change', this.mediaQueryListener);
       this.mediaQueryList = null;
       this.mediaQueryListener = null;
+    }
+    if (typeof document !== 'undefined' && this.visibilityChangeListener) {
+      document.removeEventListener('visibilitychange', this.visibilityChangeListener);
+      this.visibilityChangeListener = null;
+    }
+    if (typeof window !== 'undefined' && this.pageHideListener) {
+      window.removeEventListener('pagehide', this.pageHideListener);
+      this.pageHideListener = null;
     }
     this.workerClient.dispose();
     this.soundEngine.dispose();
