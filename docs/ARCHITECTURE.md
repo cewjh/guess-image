@@ -27,7 +27,7 @@ flowchart TD
 | `src/render/` | `StageComposer` (`1080×1920`) driving `webgl2-renderer.ts` and `canvas2d-renderer.ts` | Centered organic 9:16 stage (X: 60..1020 centered at X: 540, organic vertical safe band Y: 200..1520). |
 | `src/audio/` | Procedural pentatonic chime synthesis and final reveal chord | `AudioContext` for live playback; deterministic `OfflineAudioContext` for A/V-synced MP4 export. |
 | `src/export/` | Offline frame loop to `mediabunny` (`Mp4OutputFormat({ fastStart: 'in-memory' })`) or `MediaRecorder` fallback | Probes H.264 profiles (`avc1.4d002a` -> `avc1.42002a`), lazy-loads `@mediabunny/aac-encoder` only when needed. |
-| `src/storage/` | IndexedDB session store (`db.ts`), `.guessgame` ZIP codec (`bundle.ts`), tiny UI prefs (`prefs.ts`) | Images and label maps stay in IndexedDB / `.guessgame` only. |
+| `src/storage/` | IndexedDB v2 split store (`sessions` metadata + `session-assets` `ArrayBuffer`/labels, typed `StorageError`, `db.ts`), `.guessgame` ZIP codec (`bundle.ts`), tiny UI prefs (`prefs.ts`) | Images and label maps stay in IndexedDB / `.guessgame` only (`listSessions` reads metadata only). |
 | `src/state/` & `src/ui/` | Svelte 5 rune state and achromatic graphite studio UI | Strictly follows [`design-system/guess-image/MASTER.md`](../design-system/guess-image/MASTER.md). |
 
 ## Hard Engineering Invariants
